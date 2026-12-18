@@ -74,31 +74,31 @@ can be justified in one sentence in an interview.
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│                   React Client (Vite)                    │
-│      Tailwind CSS  +  Recharts  +  pusher-js               │
-│  Pages: Login, Register, Dashboard                        │
+┌─────────────────────────────────────────────────────────────┐
+│                   React Client (Vite)                       │
+│      Tailwind CSS  +  Recharts  +  pusher-js                │
+│  Pages: Login, Register, Dashboard                          │
 │  Components: Navbar, LiveTicker, StatsCharts, InsightsPanel,│
 │              MatchLogForm, MatchHistoryTable,               │
 │              TrendingGames, StatSummary                     │
-└───────────────┬─────────────────────────▲─────────────────┘
+└───────────────┬─────────────────────────▲───────────────────┘
                 │ HTTP (axios, JWT in      │ Pusher WebSocket
                 │ Authorization header)    │ (channel: ticker-channel)
                 ▼                          │
-┌───────────────┴─────────────────────────┼─────────────────┐
-│               Node.js + Express Backend  │                  │
-│  Routes: /api/auth /api/matches           │                  │
-│          /api/teams /api/games /api/ticker│                  │
-│  sockets/ticker.js — simulated match engine, calls          │
-│  pusher.trigger(...) on a timer to broadcast updates ────────┘
-└───────────────┬─────────────────────────▲─────────────────┘
+┌───────────────┴─────────────────────────┼─────────────────────┐
+│               Node.js + Express Backend                       │
+│             Routes: /api/auth /api/matches                    │
+│          /api/teams /api/games /api/ticker                    │
+│  sockets/ticker.js — simulated match engine, calls            │
+│  pusher.trigger(...) on a timer to broadcast updates          │
+└───────────────┬─────────────────────────▲─────────────────────┘
                 │ Mongoose                │ axios
                 ▼                          ▼
-┌───────────────────────┐         ┌──────────────────────────┐
-│     MongoDB Atlas      │         │   IGDB (via Twitch OAuth)   │
-│ Users / Teams /        │         │  (public, free tier)       │
-│ MatchHistory           │         │  → "Trending Games" panel   │
-└───────────────────────┘         └──────────────────────────┘
+┌───────────────────────┐         ┌──────────────────────────────┐
+│     MongoDB Atlas     │         │   IGDB (via Twitch OAuth)    │
+│ Users / Teams /       │         │  (public, free tier)         │
+│ MatchHistory          │         │  → "Trending Games" panel    │
+└───────────────────────┘         └──────────────────────────────┘
 
                     Pusher (managed realtime service) sits between
                     the backend's trigger() calls and every browser's
