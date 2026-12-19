@@ -19,7 +19,7 @@ export default defineConfig({
         manualChunks: {
           "vendor-react": ["react", "react-dom", "react-router-dom"],
           "vendor-charts": ["recharts"],
-          "vendor-utils": ["axios", "pusher-js", "lucide-react"],
+          "vendor-utils": ["axios", "lucide-react"],
         },
       },
     },
