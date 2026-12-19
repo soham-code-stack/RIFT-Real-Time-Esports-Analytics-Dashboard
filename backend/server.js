@@ -11,7 +11,7 @@ const authRoutes = require("./routes/auth");
 const matchRoutes = require("./routes/matches");
 const teamRoutes = require("./routes/teams");
 const gameRoutes = require("./routes/games");
-const tickerRoutes = require("./routes/ticker");
+const newsRoutes = require("./routes/news");
 
 const app = express();
 
@@ -41,7 +41,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/matches", matchRoutes);
 app.use("/api/teams", teamRoutes);
 app.use("/api/games", gameRoutes);
-app.use("/api/ticker", tickerRoutes);
+app.use("/api/news", newsRoutes);
 
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", time: new Date().toISOString() });
