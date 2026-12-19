@@ -2,10 +2,8 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
-const Pusher = require("pusher");
 
 const connectDB = require("./config/db");
-const { startTicker } = require("./sockets/ticker");
 
 const authRoutes = require("./routes/auth");
 const matchRoutes = require("./routes/matches");
@@ -47,32 +45,6 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok", time: new Date().toISOString() });
 });
 
-// --- Pusher (managed realtime) for the live ticker ---
-function isRealValue(value) {
-  return Boolean(value) && !value.startsWith("your_pusher");
-}
-
-const pusherConfigured =
-  isRealValue(process.env.PUSHER_APP_ID) &&
-  isRealValue(process.env.PUSHER_KEY) &&
-  isRealValue(process.env.PUSHER_SECRET) &&
-  isRealValue(process.env.PUSHER_CLUSTER);
-
-if (pusherConfigured) {
-  const pusher = new Pusher({
-    appId: process.env.PUSHER_APP_ID,
-    key: process.env.PUSHER_KEY,
-    secret: process.env.PUSHER_SECRET,
-    cluster: process.env.PUSHER_CLUSTER,
-    useTLS: true,
-  });
-  startTicker(pusher);
-} else {
-  console.warn(
-    "[ticker] Pusher credentials are missing from backend/.env — the live ticker will not broadcast updates.\n" +
-      "         Get free credentials at https://pusher.com and fill in PUSHER_APP_ID / PUSHER_KEY / PUSHER_SECRET / PUSHER_CLUSTER."
-  );
-}
 
 // --- Boot sequence ---
 const PORT = process.env.PORT || 5000;
@@ -80,10 +52,5 @@ const PORT = process.env.PORT || 5000;
 connectDB().finally(() => {
   app.listen(PORT, () => {
     console.log(`[server] REST API listening on http://localhost:${PORT}`);
-    console.log(
-      pusherConfigured
-        ? "[server] Live ticker is broadcasting over Pusher."
-        : "[server] Live ticker is idle (Pusher not configured)."
-    );
   });
 });
