@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import {
   LineChart,
-  Radio,
+  Newspaper,
   Gamepad2,
   Gauge,
   FlaskConical,
@@ -37,9 +37,9 @@ const FEATURES = [
     span: "lg:col-span-2",
   },
   {
-    icon: Radio,
-    title: "Live Tournament Feed",
-    description: "A running scoreboard and play-by-play ticker, streamed in real time.",
+    icon: Newspaper,
+    title: "Esports News",
+    description: "Fresh headlines from esports outlets, right on your dashboard."
     span: "",
   },
   {
@@ -72,7 +72,7 @@ export default function Landing() {
         <p className="text-ink-muted text-lg mt-5 max-w-2xl mx-auto">
           RIFT tracks your matches and turns them into insight — a Form Index that reads your
           current momentum, Tilt Detection that catches when a losing streak is costing you more
-          than the loss itself, and a live tournament feed running in the background.
+          than the loss itself, and a live esports news feed alongside your stats.
         </p>
 
         <div className="flex items-center justify-center gap-3 mt-8">
