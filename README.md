@@ -1,4 +1,4 @@
-# RIFT — Real-Time Esports Analytics Dashboard
+# RIFT — Esports Analytics Dashboard
 
 ## What this project is
 
@@ -6,14 +6,14 @@ RIFT is a full-stack MERN web app that lets a player create a profile, log
 their match results, and see their performance visualized on a dashboard —
 kills/deaths trends, win rate, full match history, and four derived insights
 (**Form Index**, **Tilt Detection**, **Auto Insights**, and the **What-If
-Simulator**, all explained below) — alongside a **live-updating tournament
-ticker** (simulated, streamed over Pusher) and a **trending games** panel
+Simulator**, all explained below) — alongside a **live esports news feed**
+(real headlines from public RSS feeds) and a **trending games** panel
 pulled from a real public gaming API (IGDB). A public **landing page**
 explains all of this before anyone logs in.
 
 It's built as a portfolio/resume project demonstrating: REST API design,
-JWT authentication, MongoDB schema + aggregation-pipeline design, real-time
-push-based communication via Pusher, third-party API integration, applying
+JWT authentication, MongoDB schema + aggregation-pipeline design, consuming
+RSS feeds and third-party APIs with caching and graceful failure, applying
 statistics to derive genuinely new insight (not just displaying raw numbers),
 and a distinct, non-templated front-end UI built with React + Tailwind +
 Recharts + lucide-react.
@@ -61,10 +61,9 @@ can be justified in one sentence in an interview.
 | Styling | Tailwind CSS (custom design tokens — no default theme) |
 | Charts | Recharts (line chart + donut chart) |
 | Icons | lucide-react |
-| Real-time client | pusher-js |
+| News ingestion | rss-parser (public esports RSS feeds) |
 | HTTP client | axios |
 | Backend framework | Node.js + Express |
-| Real-time delivery | Pusher (managed WebSocket service) |
 | Database | MongoDB Atlas (via Mongoose ODM) |
 | Auth | JWT (jsonwebtoken) + bcrypt password hashing |
 | External API | IGDB (via Twitch OAuth) — trending games |
@@ -74,70 +73,47 @@ can be justified in one sentence in an interview.
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                   React Client (Vite)                       │
-│      Tailwind CSS  +  Recharts  +  pusher-js                │
-│  Pages: Login, Register, Dashboard                          │
-│  Components: Navbar, LiveTicker, StatsCharts, InsightsPanel,│
-│              MatchLogForm, MatchHistoryTable,               │
-│              TrendingGames, StatSummary                     │
-└───────────────┬─────────────────────────▲───────────────────┘
-                │ HTTP (axios, JWT in      │ Pusher WebSocket
-                │ Authorization header)    │ (channel: ticker-channel)
-                ▼                          │
-┌───────────────┴─────────────────────────┼─────────────────────┐
-│               Node.js + Express Backend                       │
-│             Routes: /api/auth /api/matches                    │
-│          /api/teams /api/games /api/ticker                    │
-│  sockets/ticker.js — simulated match engine, calls            │
-│  pusher.trigger(...) on a timer to broadcast updates          │
-└───────────────┬─────────────────────────▲─────────────────────┘
-                │ Mongoose                │ axios
-                ▼                          ▼
-┌───────────────────────┐         ┌──────────────────────────────┐
-│     MongoDB Atlas     │         │   IGDB (via Twitch OAuth)    │
-│ Users / Teams /       │         │  (public, free tier)         │
-│ MatchHistory          │         │  → "Trending Games" panel    │
-└───────────────────────┘         └──────────────────────────────┘
-
-                    Pusher (managed realtime service) sits between
-                    the backend's trigger() calls and every browser's
-                    subscription — it's the thing actually holding the
-                    WebSocket connections open, not the Express server.
+┌───────────────────────────────────────────────────────────┐
+│                   React Client (Vite)                     │
+│            Tailwind CSS  +  Recharts  +  lucide           │
+│  Pages: Landing, Login, Register, Dashboard, 404          │
+│  Components: Navbar, NewsFeed, StatsCharts, InsightsPanel,│
+│              AutoInsights, WhatIfSimulator, MatchLogForm, │
+│              MatchHistoryTable, TrendingGames             │
+└───────────────────────────┬───────────────────────────────┘
+                            │ HTTP (axios, JWT in Authorization header)
+                            ▼
+┌───────────────────────────────────────────────────────────┐
+│               Node.js + Express Backend                   │
+│  Routes: /api/auth  /api/matches  /api/teams              │
+│          /api/games  /api/news                            │
+└───────┬──────────────────┬──────────────────┬─────────────┘
+        │ Mongoose         │ axios            │ rss-parser
+        ▼                  ▼                  ▼
+┌───────────────┐  ┌────────────────┐  ┌───────────────────┐
+│ MongoDB Atlas │  │ IGDB (Twitch   │  │ Esports RSS feeds │
+│ Users / Teams │  │ OAuth) →       │  │ (Dot Esports,     │
+│ MatchHistory  │  │ Trending Games │  │ ESTNN, ...) →News │
+└───────────────┘  └────────────────┘  └───────────────────┘
 ```
 
-### Why the live ticker is simulated
+### Where the real data comes from
 
-Neither Riot Games nor Valve (Steam) publish a public, no-approval-needed API
-for *live third-party tournament scores* — Riot's tournament APIs require a
-production key application tied to a registered application, and Steam's Web
-API doesn't expose live competitive match state at all. So the "live esports
-ticker" feature is a self-contained simulation engine running on the backend
-(`backend/sockets/ticker.js`): it invents a handful of matches between known
-team names, advances a random match's score every few seconds, and calls
-`pusher.trigger(...)` to broadcast both the updated scoreboard and a
-play-by-play event. This is what lets the feature demonstrate genuine
-real-time, push-based architecture (the actual resume-relevant skill) without
-depending on credentials nobody can get instantly. The **Trending Games**
-panel, by contrast, calls a real external API (IGDB, authenticated through
-Twitch OAuth) with real credentials, fetching actual current game data over
-axios — that part of "integration with live gaming APIs" is real.
+The **Trending Games** panel calls a real external API (IGDB, authenticated
+through Twitch OAuth) and the **News** card reads real public RSS feeds from
+esports outlets. Both go through the backend, which keeps credentials
+server-side, caches responses (10 and 15 minutes), and tolerates a source
+being down.
 
 ### A note on hosting the backend
 
-Pusher delivers updates to browsers, but something still has to *generate*
-those updates on a schedule — that's the `setInterval` loop in
-`sockets/ticker.js`, and it has to run somewhere persistent (not a serverless
-function). On a free hosting tier (e.g. Render's free web service), that
-process sleeps after ~15 minutes of no incoming HTTP requests. The frontend's
-initial call to `/api/ticker/snapshot` on page load is what wakes it back up,
-which can take up to about a minute on a cold start. `LiveTicker.jsx` shows a
-plain-language banner ("the backend is waking up...") if that request takes
-more than 4 seconds, so this shows up as an explained wait rather than a
-silent, confusing delay. This only affects the first visitor after a quiet
-period — anyone browsing while the backend is already awake sees no delay at
-all, and MongoDB Atlas / IGDB / Pusher themselves are unaffected (they're
-managed services, not something that sleeps).
+On a free hosting tier (e.g. Render's free web service), the backend sleeps
+after ~15 minutes without requests, so the first visit after a quiet period
+can take up to about a minute to wake it. `NewsFeed.jsx` shows a
+plain-language note if its request takes more than 4 seconds, so this reads
+as an explained wait rather than a silent delay. Anyone visiting while the
+backend is already awake sees no delay, and MongoDB Atlas and IGDB are
+unaffected (they're managed services that don't sleep).
 
 ---
 
@@ -146,7 +122,7 @@ managed services, not something that sleeps).
 ```
 esports-dashboard/
 ├── backend/
-│   ├── server.js            # Express app + Pusher bootstrap + CORS (multi-origin)
+│   ├── server.js            # Express app + CORS (multi-origin)
 │   ├── config/db.js         # Mongoose connection
 │   ├── models/
 │   │   ├── User.js          # username/email/password (hashed), profile fields
@@ -158,8 +134,7 @@ esports-dashboard/
 │   │   ├── matches.js       # CRUD + /stats, /insights, /auto-insights, /what-if, /ask
 │   │   ├── teams.js         # list/create teams
 │   │   ├── games.js         # GET /trending (IGDB proxy, Twitch OAuth + caching)
-│   │   └── ticker.js        # GET /snapshot (current live-match state)
-│   ├── sockets/ticker.js    # simulated match engine, broadcasts via Pusher
+│   │   └── news.js          # GET / (esports RSS headlines, cached 15 min)
 │   ├── utils/
 │   │   ├── insights.js      # Form Index, Tilt Detection, Auto Insights, What-If, Q&A
 │   │   └── seed.js          # demo data seeding script
@@ -170,14 +145,13 @@ esports-dashboard/
 │   │   ├── main.jsx / App.jsx        # routing, lazy-loaded pages, error boundary
 │   │   ├── context/AuthContext.jsx   # login/register/logout, JWT in localStorage
 │   │   ├── api/axios.js              # axios instance + 401 handling interceptor
-│   │   ├── api/pusher.js             # shared Pusher client connection
 │   │   ├── pages/
 │   │   │   ├── Landing.jsx           # public marketing/home page (bento feature grid)
 │   │   │   ├── Login.jsx, Register.jsx, Dashboard.jsx
 │   │   │   └── NotFound.jsx          # custom 404 page
 │   │   └── components/
 │   │       ├── Navbar.jsx, Breadcrumbs.jsx, ErrorBoundary.jsx
-│   │       ├── LiveTicker.jsx        # marquee scoreboard + event feed + wake-up banner
+│   │       ├── NewsFeed.jsx          # esports headlines + wake-up note
 │   │       ├── StatsCharts.jsx       # K/D line chart, win-rate donut
 │   │       ├── InsightsPanel.jsx     # Form Index + Tilt Detection cards
 │   │       ├── AutoInsights.jsx      # mined observations + "ask your data" Q&A
@@ -215,14 +189,10 @@ esports-dashboard/
    in a single database round-trip, plus a chronological timeline used for
    the K/D trend chart.
 
-4. **Live ticker**: on load, the frontend fetches `/api/ticker/snapshot` once
-   (this also wakes a sleeping backend, if applicable — see the hosting note
-   above) to get all in-progress matches, then subscribes to a Pusher channel
-   for everything after that. The backend's `sockets/ticker.js` calls
-   `pusher.trigger(...)` roughly every 3 seconds with an updated scoreboard
-   and a play-by-play event; Pusher pushes it straight to every subscribed
-   browser. The frontend renders this as a scrolling marquee plus a short
-   recent-events feed — no polling loop, no page refresh.
+4. **News feed**: `NewsFeed.jsx` calls `/api/news`. The backend downloads
+   several public esports RSS feeds (no API key), merges the items
+   newest-first, skips any feed that is down, and caches the result for 15
+   minutes. Clicking a headline opens the article on the source site.
 
 5. **Trending games**: `TrendingGames.jsx` calls `/api/games/trending`. The
    backend first exchanges its Twitch Client ID/Secret for a short-lived
@@ -253,4 +223,3 @@ esports-dashboard/
    actual and simulated win rate for direct comparison.
 
 ---
-
