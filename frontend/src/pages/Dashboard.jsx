@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import api from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.jsx";
-import LiveTicker from "../components/LiveTicker.jsx";
+import NewsFeed from "../components/NewsFeed.jsx";
 import StatSummary from "../components/StatSummary.jsx";
 import { KDTrendChart, WinRateDonut } from "../components/StatsCharts.jsx";
 import MatchLogForm from "../components/MatchLogForm.jsx";
@@ -54,7 +54,7 @@ export default function Dashboard() {
         <p className="text-sm text-loss bg-loss/10 border border-loss/30 rounded-md px-3 py-2">{loadError}</p>
       )}
 
-      <LiveTicker />
+      <NewsFeed />
 
       <StatSummary stats={stats} />
 
