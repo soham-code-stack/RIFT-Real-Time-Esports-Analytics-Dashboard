@@ -39,7 +39,7 @@ const FEATURES = [
   {
     icon: Newspaper,
     title: "Esports News",
-    description: "Fresh headlines from esports outlets, right on your dashboard."
+    description: "Fresh headlines from esports outlets, right on your dashboard.",
     span: "",
   },
   {
