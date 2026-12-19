@@ -17,7 +17,6 @@ body {
   background: rgba(123, 127, 255, 0.28);
 }
 
-/* Thin, unobtrusive scrollbars that fit the dark theme */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -30,9 +29,6 @@ body {
   border-radius: 999px;
 }
 
-/* "Liquid glass" card treatment: blur + saturation lift + a soft inner
-   highlight along the top edge (like light catching a curved glass surface)
-   plus a real drop shadow for depth, rather than a flat tinted panel. */
 .glass {
   background: rgba(17, 19, 25, 0.6);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -48,34 +44,10 @@ body {
   outline-offset: 2px;
 }
 
-/* Large, soft blurred color blobs used behind hero/landing sections for a
-   premium ambient-light feel, instead of flat gradients. */
 .orb {
   position: absolute;
   border-radius: 9999px;
   filter: blur(80px);
   pointer-events: none;
   z-index: 0;
-}
-
-/* Horizontal ticker scroll animation */
-@keyframes ticker-scroll {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-.ticker-track {
-  animation: ticker-scroll 32s linear infinite;
-}
-.ticker-track:hover {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ticker-track {
-    animation: none;
-  }
 }
